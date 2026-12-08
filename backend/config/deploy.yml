@@ -1,0 +1,89 @@
+service: messafy-backend
+image: messafy/backend
+
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("VPS_HOST") %>
+    options:
+      memory: 2g
+      security-opt: no-new-privileges:true
+      cap-drop: ALL
+
+ssh:
+  user: <%= ENV.fetch("VPS_USER", "ubuntu") %>
+
+registry:
+  server: ghcr.io
+  username:
+    - KAMAL_REGISTRY_USERNAME
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+
+proxy:
+  app_port: 8080
+  ssl: false
+  healthcheck:
+    path: /actuator/health/readiness
+    interval: 3
+    timeout: 3
+  buffering:
+    requests: true
+    max_request_body: 1_000_000
+
+deploy_timeout: 120
+drain_timeout: 30
+retain_containers: 5
+
+logging:
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: 3
+
+env:
+  clear:
+    SPRING_PROFILES_ACTIVE: prod
+    JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError
+  secret:
+    - MONGO_URI
+    - JWT_SECRET
+    - APP_FRONTEND_URL
+    - APP_PUBLIC_BASE_URL
+    - EMAIL_USERNAME
+    - EMAIL_PASSWORD
+    - EMAIL_FROM
+    - OTEL_SERVICE_NAME
+    - OTEL_EXPORTER_OTLP_ENDPOINT
+    - OTEL_EXPORTER_OTLP_PROTOCOL
+    - OTEL_RESOURCE_ATTRIBUTES
+    - OTEL_EXPORTER_OTLP_HEADERS
+    - MANAGEMENT_TRACING_SAMPLING_PROBABILITY
+
+accessories:
+  mongo:
+    image: mongo:8.0
+    host: <%= ENV.fetch("VPS_HOST") %>
+    cmd: --wiredTigerCacheSizeGB 2
+    env:
+      clear:
+        MONGO_INITDB_ROOT_USERNAME: messafy
+      secret:
+        - MONGO_INITDB_ROOT_PASSWORD
+    directories:
+      - data:/data/db
+    options:
+      memory: 3g
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    host: <%= ENV.fetch("VPS_HOST") %>
+    cmd: tunnel --no-autoupdate run
+    env:
+      secret:
+        - TUNNEL_TOKEN
+    options:
+      memory: 256m
