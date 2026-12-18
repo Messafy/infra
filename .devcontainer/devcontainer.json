@@ -1,0 +1,16 @@
+{
+  "name": "Messafy Infra",
+  "image": "mcr.microsoft.com/devcontainers/ruby:3.4-bookworm",
+  "remoteUser": "root",
+  "runArgs": ["--security-opt", "label=disable"],
+  "postCreateCommand": "gem install --no-document kamal",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "redhat.vscode-yaml",
+        "editorconfig.editorconfig"
+      ]
+    }
+  }
+}
